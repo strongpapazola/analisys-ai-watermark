@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Watermark teks — kenapa ganti kata tidak cukup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#E6E9E2;
+    --paper-2:#DDE1D8;
+    --ink:#171B18;
+    --ink-soft:#5B635C;
+    --rule:#C3C9BE;
+    --signal:#2F6F4E;
+    --signal-pale:#CFE2D6;
+    --edit:#8A3B2A;
+    --edit-pale:#EBD4CC;
+    --warn:#A8791C;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Lora',Georgia,serif;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:760px;margin:0 auto;padding:28px 20px 64px}
+  .eyebrow{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;letter-spacing:.18em;text-transform:uppercase;
+    color:var(--ink-soft);
+  }
+  h1{
+    font-family:'Archivo',system-ui,sans-serif;
+    font-weight:800;font-size:clamp(28px,6.5vw,42px);
+    line-height:1.06;letter-spacing:-.02em;margin:.35em 0 .5em;
+  }
+  h2{
+    font-family:'Archivo',system-ui,sans-serif;
+    font-weight:700;font-size:clamp(18px,4vw,22px);
+    letter-spacing:-.01em;margin:0 0 10px;
+  }
+  p{margin:0 0 14px}
+  .lede{font-size:17px;color:#2C332D}
+  .rule{height:1px;background:var(--rule);margin:34px 0 28px;border:0}
+
+  section{margin-bottom:40px}
+
+  /* ---- panel 1: the choice ---- */
+  .choice-row{
+    display:flex;flex-wrap:wrap;gap:8px;align-items:center;
+    font-family:'Lora',serif;font-size:17px;margin:18px 0 6px;
+  }
+  .fixed{color:var(--ink)}
+  .slot{
+    display:inline-flex;flex-direction:column;gap:4px;
+    padding:6px;border:1px dashed var(--rule);border-radius:8px;background:var(--paper-2);
+  }
+  .opt{
+    font-family:'IBM Plex Mono',monospace;font-size:13px;
+    padding:3px 9px;border-radius:5px;border:1px solid transparent;
+    color:var(--ink-soft);white-space:nowrap;
+  }
+  .opt.picked{
+    background:var(--signal);color:#F4F7F2;font-weight:600;
+  }
+  .opt small{opacity:.75;font-size:11px}
+  .keyline{
+    font-family:'IBM Plex Mono',monospace;font-size:12px;
+    color:var(--ink-soft);margin-top:10px;
+  }
+  .keyline b{color:var(--signal)}
+
+  /* ---- panel 2: the passage ---- */
+  .passage{
+    font-size:17.5px;line-height:2.15;
+    background:#EFF1EB;border:1px solid var(--rule);border-radius:12px;
+    padding:20px 18px;margin:16px 0 18px;
+  }
+  .tok{white-space:nowrap}
+  .tok.mark{
+    cursor:pointer;position:relative;
+    border-bottom:2px solid var(--signal-pale);
+    padding:1px 2px;border-radius:3px;
+    transition:background .15s,border-color .15s;
+  }
+  .tok.mark:hover{background:var(--signal-pale)}
+  .tok.mark:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+  .tok.mark.swapped{
+    color:var(--edit);border-bottom:2px solid var(--edit);
+    background:var(--edit-pale);font-style:italic;
+  }
+
+  .controls{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+  button{
+    font-family:'IBM Plex Mono',monospace;font-size:12.5px;letter-spacing:.02em;
+    padding:9px 13px;border-radius:7px;border:1px solid var(--ink);
+    background:transparent;color:var(--ink);cursor:pointer;
+    transition:background .15s,color .15s;
+  }
+  button:hover{background:var(--ink);color:var(--paper)}
+  button:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+  button.ghost{border-color:var(--rule);color:var(--ink-soft)}
+  button.ghost:hover{background:var(--rule);color:var(--ink)}
+
+  /* ---- meter ---- */
+  .meter-card{
+    border:1px solid var(--ink);border-radius:12px;padding:18px 16px 14px;
+    background:#EFF1EB;
+  }
+  .meter-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:14px}
+  .zval{font-family:'Archivo',sans-serif;font-weight:800;font-size:38px;line-height:1;letter-spacing:-.02em}
+  .zlab{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft)}
+  .verdict{font-family:'IBM Plex Mono',monospace;font-size:12.5px;font-weight:600;text-align:right;max-width:46%}
+
+  .scale{position:relative;height:34px;margin:6px 0 4px}
+  .track{position:absolute;top:13px;left:0;right:0;height:8px;border-radius:4px;
+    background:linear-gradient(90deg,var(--paper-2) 0%,var(--paper-2) 25%,#EFE0C0 25%,#EFE0C0 50%,var(--signal-pale) 50%,var(--signal) 100%);
+    border:1px solid var(--rule);}
+  .needle{position:absolute;top:2px;width:3px;height:30px;background:var(--ink);
+    border-radius:2px;transition:left .35s cubic-bezier(.22,1,.36,1);}
+  .ticks{display:flex;justify-content:space-between;font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--ink-soft);margin-top:2px}
+
+  .stats{
+    display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px;
+    border-top:1px solid var(--rule);padding-top:14px;
+  }
+  .stat b{display:block;font-family:'Archivo',sans-serif;font-size:20px;font-weight:700}
+  .stat span{font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft)}
+
+  .note{
+    font-family:'IBM Plex Mono',monospace;font-size:12px;line-height:1.65;
+    color:var(--ink-soft);border-left:2px solid var(--rule);padding-left:12px;margin-top:18px;
+  }
+  .note b{color:var(--ink)}
+
+  .legend{font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--ink-soft);display:flex;gap:16px;flex-wrap:wrap;margin-bottom:6px}
+  .swatch{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:middle;margin-right:5px}
+
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none !important}
+  }
+  @media (max-width:480px){
+    .stats{grid-template-columns:1fr 1fr}
+    .verdict{max-width:52%}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="eyebrow">Simulasi ilustratif</div>
+  <h1>Kenapa mengganti beberapa kata tidak menghapus watermark</h1>
+  <p class="lede">Watermark teks bukan kata aneh yang diselipkan. Ia adalah pola statistik di ratusan pilihan kecil yang semuanya terdengar wajar. Mata tidak punya pegangan untuk menemukannya — tapi kunci rahasia punya.</p>
+
+  <hr class="rule">
+
+  <section>
+    <h2>1. Di setiap titik, semua pilihan sama wajarnya</h2>
+    <p>Model sampai di posisi ini dan punya tiga kandidat yang sama-sama benar dan sama-sama alami. Tanpa watermark, salah satunya diambil acak. Dengan watermark, yang memilih adalah kunci rahasia plus beberapa kata sebelumnya.</p>
+
+    <div class="choice-row">
+      <span class="fixed">Cuaca pagi itu</span>
+      <span class="slot" id="slot">
+        <span class="opt" data-w="mendung">mendung</span>
+        <span class="opt picked" data-w="kelabu">kelabu</span>
+        <span class="opt" data-w="suram">suram</span>
+      </span>
+      <span class="fixed">dan jalanan masih basah.</span>
+    </div>
+    <div class="keyline">kunci <b>K</b> + konteks <b>["Cuaca","pagi","itu"]</b> → seed → pilih <b id="pickedName">kelabu</b></div>
+    <div class="controls" style="margin-top:14px">
+      <button class="ghost" id="reseed">Ganti kunci → lihat pilihan berubah</button>
+    </div>
+    <div class="note">Ketiganya lolos uji "kedengaran aneh nggak?". Itulah alasan watermark tidak bisa dibaca manusia: yang dikorbankan bukan kualitas, tapi <b>keacakan</b>. Di posisi yang jawabannya cuma satu — hasil hitungan, nama fungsi, sintaks kode — watermark tidak dipakai sama sekali.</div>
+  </section>
+
+  <hr class="rule">
+
+  <section>
+    <h2>2. Sekarang coba hapus watermark-nya</h2>
+    <p>Kata bergaris hijau di bawah adalah posisi yang membawa sinyal. Klik satu untuk menukarnya dengan sinonim — persis seperti yang kamu bayangkan tadi. Perhatikan meter di bawahnya.</p>
+
+    <div class="legend">
+      <span><span class="swatch" style="background:var(--signal-pale);border:1px solid var(--signal)"></span>membawa sinyal</span>
+      <span><span class="swatch" style="background:var(--edit-pale);border:1px solid var(--edit)"></span>sudah kamu ganti</span>
+    </div>
+
+    <div class="passage" id="passage"></div>
+
+    <div class="controls">
+      <button id="swap5">Ganti 5 kata acak</button>
+      <button id="swapAll">Ganti semuanya</button>
+      <button class="ghost" id="reset">Kembalikan</button>
+    </div>
+
+    <div class="meter-card">
+      <div class="meter-top">
+        <div>
+          <div class="zval" id="zval">0.00</div>
+          <div class="zlab">skor deteksi (z)</div>
+        </div>
+        <div class="verdict" id="verdict"></div>
+      </div>
+      <div class="scale">
+        <div class="track"></div>
+        <div class="needle" id="needle" style="left:0%"></div>
+      </div>
+      <div class="ticks"><span>0</span><span>2</span><span>4</span><span>8+</span></div>
+      <div class="stats">
+        <div class="stat"><b id="sChanged">0</b><span>kata diganti</span></div>
+        <div class="stat"><b id="sPct">0%</b><span>dari posisi bersinyal</span></div>
+        <div class="stat"><b id="sLeft">0</b><span>sinyal tersisa</span></div>
+      </div>
+    </div>
+
+    <div class="note" id="closing"></div>
+  </section>
+
+  <hr class="rule">
+
+  <section>
+    <h2>Yang perlu diingat soal angka di halaman ini</h2>
+    <div class="note">
+      Ini <b>simulasi konseptual</b>, bukan implementasi Claude. Skor, ambang batas, dan proporsi di sini dipilih untuk menjelaskan bentuk masalahnya, bukan meniru angka sebenarnya. Detail teknis resmi belum dipublikasikan lengkap, dan teks pendek — beberapa kalimat saja — memang terlalu sedikit untuk bisa disimpulkan apa pun.
+    </div>
+  </section>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- panel 1 ---------- */
+  var opts = Array.prototype.slice.call(document.querySelectorAll('#slot .opt'));
+  var pickedName = document.getElementById('pickedName');
+  var pi = 1;
+  document.getElementById('reseed').addEventListener('click', function(){
+    pi = (pi + 1) % opts.length;
+    opts.forEach(function(o,i){ o.classList.toggle('picked', i === pi); });
+    pickedName.textContent = opts[pi].getAttribute('data-w');
+  });
+
+  /* ---------- panel 2 data ---------- */
+  var TOKENS = [
+    {w:"Cuaca"},{w:"pagi"},{w:"itu"},
+    {w:"mendung",alt:"kelabu"},{w:"dan"},{w:"jalanan",alt:"jalan"},{w:"masih"},
+    {w:"basah",alt:"lembap"},{w:"setelah"},{w:"hujan"},{w:"semalam,",alt:"tadi malam,"},
+    {w:"udara"},{w:"terasa",alt:"tercium"},{w:"berat."},
+    {w:"Ia"},{w:"berjalan",alt:"melangkah"},{w:"pelan",alt:"perlahan"},{w:"menuju",alt:"ke arah"},
+    {w:"stasiun,"},{w:"memikirkan",alt:"merenungkan"},{w:"percakapan",alt:"obrolan"},{w:"yang"},
+    {w:"belum"},{w:"selesai.",alt:"tuntas."},
+    {w:"Kereta"},{w:"datang",alt:"tiba"},{w:"terlambat,",alt:"telat,"},{w:"seperti",alt:"sebagaimana"},{w:"biasa."},
+    {w:"Di"},{w:"peron,"},{w:"orang-orang"},{w:"berdiri",alt:"berdiam"},{w:"diam"},{w:"sambil"},
+    {w:"menatap",alt:"memandang"},{w:"layar"},{w:"ponsel"},{w:"masing-masing,"},
+    {w:"menunggu",alt:"menanti"},{w:"pengumuman",alt:"informasi"},{w:"yang"},{w:"tak"},{w:"kunjung"},
+    {w:"terdengar.",alt:"tersiar."},
+    {w:"Beberapa"},{w:"di"},{w:"antaranya"},{w:"sudah"},{w:"menyerah",alt:"pasrah"},{w:"dan"},
+    {w:"memilih",alt:"memutuskan"},{w:"duduk"},{w:"di"},{w:"bangku",alt:"kursi"},{w:"besi"},{w:"yang"},{w:"dingin."}
+  ];
+
+  // deterministic pseudo-random g-score per marked token, biased high (watermark present)
+  var seed = 20260819;
+  function rnd(){ seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
+  var marked = [];
+  TOKENS.forEach(function(t, i){
+    if (t.alt){
+      t.g = 0.62 + rnd() * 0.36;   // biased toward 1 → sinyal
+      t.swapped = false;
+      t.idx = i;
+      marked.push(t);
+    }
+  });
+  var N = marked.length;
+
+  var passageEl = document.getElementById('passage');
+  var nodes = [];
+
+  TOKENS.forEach(function(t, i){
+    var el = document.createElement('span');
+    el.className = 'tok' + (t.alt ? ' mark' : '');
+    el.textContent = t.w;
+    if (t.alt){
+      el.tabIndex = 0;
+      el.title = 'Klik untuk tukar dengan "' + t.alt.replace(/[.,]$/,'') + '"';
+      el.addEventListener('click', function(){ toggle(i); });
+      el.addEventListener('keydown', function(e){
+        if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); toggle(i); }
+      });
+    }
+    passageEl.appendChild(el);
+    passageEl.appendChild(document.createTextNode(' '));
+    nodes[i] = el;
+  });
+
+  function toggle(i){
+    var t = TOKENS[i];
+    t.swapped = !t.swapped;
+    var show = t.swapped ? t.alt : t.w;
+    nodes[i].textContent = show;
+    nodes[i].classList.toggle('swapped', t.swapped);
+    render();
+  }
+
+  function setAll(v){
+    marked.forEach(function(t){
+      if (t.swapped !== v){ toggle(t.idx); }
+    });
+  }
+
+  document.getElementById('reset').addEventListener('click', function(){ setAll(false); });
+  document.getElementById('swapAll').addEventListener('click', function(){ setAll(true); });
+  document.getElementById('swap5').addEventListener('click', function(){
+    var pool = marked.filter(function(t){ return !t.swapped; });
+    for (var k = 0; k < 5 && pool.length; k++){
+      var j = Math.floor(Math.random() * pool.length);
+      toggle(pool[j].idx);
+      pool.splice(j, 1);
+    }
+  });
+
+  var zvalEl = document.getElementById('zval'),
+      needle = document.getElementById('needle'),
+      verdictEl = document.getElementById('verdict'),
+      sChanged = document.getElementById('sChanged'),
+      sPct = document.getElementById('sPct'),
+      sLeft = document.getElementById('sLeft'),
+      closing = document.getElementById('closing');
+
+  function render(){
+    var sum = 0, changed = 0;
+    marked.forEach(function(t){
+      if (t.swapped){ sum += 0.5; changed++; }   // kata pengganti → skor netral
+      else { sum += t.g; }
+    });
+    // z terhadap hipotesis nol "tidak ada watermark" (rata-rata 0.5, varians seragam 1/12)
+    var z = (sum - 0.5 * N) / Math.sqrt(N / 12);
+    if (z < 0) z = 0;
+
+    zvalEl.textContent = z.toFixed(2);
+    needle.style.left = Math.min(100, (z / 8) * 100) + '%';
+
+    var pct = Math.round((changed / N) * 100);
+    sChanged.textContent = changed;
+    sPct.textContent = pct + '%';
+    sLeft.textContent = N - changed;
+
+    var v, c;
+    if (z >= 4){ v = 'TERDETEKSI — pola jauh di luar kebetulan'; c = 'var(--signal)'; }
+    else if (z >= 2){ v = 'AMBANG — mencurigakan, belum meyakinkan'; c = 'var(--warn)'; }
+    else { v = 'BERSIH — tidak bisa dibedakan dari teks biasa'; c = 'var(--edit)'; }
+    verdictEl.textContent = v;
+    verdictEl.style.color = c;
+
+    if (changed === 0){
+      closing.innerHTML = 'Belum ada yang diubah. Detektor menghitung <b>' + N + '</b> posisi dan menemukan pola yang konsisten dengan kunci. Coba ganti lima kata dulu.';
+    } else if (z >= 4){
+      closing.innerHTML = 'Sudah <b>' + changed + ' kata</b> diganti dan skornya masih di zona terdeteksi. Setiap kata yang tersisa tetap menyumbang bukti — yang dilemahkan cuma sebagian kecil sampel.';
+    } else if (z >= 2){
+      closing.innerHTML = '<b>' + pct + '%</b> posisi bersinyal sudah hilang. Baru di sini hasilnya jadi ambigu — dan sampai titik ini kamu praktis sudah menulis ulang paragrafnya sendiri.';
+    } else {
+      closing.innerHTML = 'Watermark hilang, tapi lihat ongkosnya: <b>' + pct + '%</b> dari posisi bersinyal harus diganti. Bukan "beberapa kata yang terasa aneh" — melainkan menyunting hampir seluruh teks tanpa tahu kata mana yang sebenarnya penting.';
+    }
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
